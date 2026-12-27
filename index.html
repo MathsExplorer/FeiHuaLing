@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>飛花令</title>
+<link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin>
+<link rel="stylesheet" href="https://fontsapi.zeoseven.com/874/main/result.css" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#f7f4ec;color:#2b2a26;
+    font-family:'ChillHuoKai','STKaiti','KaiTi','楷体','Kaiti SC',serif;
+    display:flex;align-items:center;justify-content:center;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;overflow:hidden;
+  }
+  #app{position:relative;width:100%;height:100%;
+    display:flex;align-items:center;justify-content:center}
+  .screen{
+    writing-mode:vertical-rl;
+    position:relative;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    gap:clamp(18px,4vh,36px);
+    width:100%;height:100%;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .mark{font-size:15px;letter-spacing:.3em;color:#b9b1a2}
+  .row{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(36px,9vw,72px)}
+  .row.wrap{flex-wrap:nowrap;gap:clamp(16px,3.2vw,26px)}
+  .lv{font-size:clamp(34px,9vw,46px);color:#3a3833}
+  .lv:hover{color:#a8a091}
+  .tp{font-size:clamp(19px,4.4vw,26px);color:#3a3833}
+  .tp:hover{color:#a8a091}
+  .choice{font-size:clamp(40px,10vw,58px);color:#3a3833}
+  .choice:hover{color:#a8a091}
+  .big{font-size:clamp(96px,26vw,180px);line-height:1;color:#26251f}
+  .big2{font-size:clamp(40px,10vw,72px);line-height:1.05;color:#26251f;
+    white-space:pre}
+  .meta{font-size:13px;letter-spacing:.3em;color:#c2baa9}
+  .cat-name{font-size:13px;letter-spacing:.3em;color:#c2baa9}
+  .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(16px,3.5vw,30px)}
+  .grid{display:flex;flex-direction:column;flex-wrap:nowrap;
+    align-items:center;justify-content:center;
+    gap:clamp(14px,3.2vw,26px);
+    font-size:clamp(20px,4.6vw,30px);color:#3a3833}
+  .grid button:hover{color:#a8a091}
+  .rnd{font-size:clamp(20px,4.6vw,30px);color:#b9b1a2}
+  .rnd:hover{color:#8f8878}
+  .rnd.sm{font-size:13px;letter-spacing:.3em;color:#c2baa9}
+  .rnd.sm:hover{color:#8f8878}
+  .col{display:flex;flex-direction:row;align-items:center;justify-content:center;
+    gap:clamp(12px,2.4vh,20px)}
+  .back{position:absolute;left:22px;top:18px;font-size:22px;line-height:1;
+    color:#c2baa9;padding:12px 16px;writing-mode:horizontal-tb;z-index:2}
+  .back:hover{color:#8f8878}
+  .lang{position:absolute;right:22px;top:18px;font-size:15px;line-height:1;
+    color:#c2baa9;padding:12px 16px;writing-mode:horizontal-tb;z-index:2}
+  .lang:hover{color:#8f8878}
+  .cat-list{
+    display:flex;flex-direction:column;flex-wrap:wrap;
+    align-content:center;justify-content:center;
+    gap:clamp(10px,2.4vh,18px) clamp(12px,2.6vw,22px);
+    max-width:92vw;max-height:60vh;overflow:hidden;
+  }
+  .cat-list button{
+    writing-mode:vertical-rl;
+    font-size:clamp(16px,3.6vw,22px);color:#3a3833;
+  }
+  .cat-list button:hover{color:#a8a091}
+  .cat-list button.sel{color:#9a6a3a}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const S2T = {
+  '風':'风','雲':'云','煙':'烟','霽':'霁','霧':'雾','電':'电','嵐':'岚',
+  '嶺':'岭','澗':'涧','磧':'碛','瀨':'濑',
+  '蘭':'兰','楓':'枫','蓮':'莲','楊':'杨','蕪':'芜','檜':'桧',
+  '曉':'晓','歲':'岁','晝':'昼','臘':'腊',
+  '夢':'梦','淚':'泪','憶':'忆','憐':'怜','驚':'惊','愴':'怆','惻':'恻','悵':'怅','愜':'惬',
+  '燈':'灯','門':'门','燭':'烛','鐘':'钟','簾':'帘','鏡':'镜','劍':'剑','觴':'觞','檣':'樯',
+  '鳥':'鸟','鶯':'莺','馬':'马','魚':'鱼','鶴':'鹤','鴉':'鸦','蟬':'蝉','鴻':'鸿','雞':'鸡',
+  '鷺':'鹭','鷗':'鸥','鯉':'鲤','鵲':'鹊','鵜':'鹈',
+  '歸':'归','別':'别','遊':'游','問':'问','尋':'寻','臥':'卧','嘯':'啸','謾':'谩','擬':'拟','賦':'赋',
+  '紅':'红','綠':'绿','黃':'黄','蒼':'苍','緋':'绯',
+  '萬':'万','雙':'双','獨':'独',
+  '時':'时','蟲':'虫','顏':'颜','數':'数',
+  '飛':'飞','選':'选','單':'单','複':'复','類':'类','開':'开'
+};
+
+const DATA = {
+  '天象': {
+    '甲': ['風','月','雲','雨','雪','日','天'],
+    '乙': ['霜','露','星','煙','霞','霽'],
+    '丙': ['霧','雷','電','虹','霄','曙'],
+    '丁': ['霰','霓','曛','嵐','曦','暝']
+  },
+  '山水': {
+    '甲': ['山','水','江','河','湖','海'],
+    '乙': ['溪','泉','石','峰','岸','沙','洲'],
+    '丙': ['嶺','崖','澗','潭','津','浦','渚'],
+    '丁': ['岫','嶂','湍','磧','瀨','皋','麓']
+  },
+  '花木': {
+    '甲': ['花','草','柳','松','竹','梅'],
+    '乙': ['蘭','菊','荷','桃','李','楓','苔'],
+    '丙': ['蓮','桂','桑','楊','藤','荻','蕪'],
+    '丁': ['蘅','荇','蓼','菡','槿','檜','薜']
+  },
+  '時令': {
+    '甲': ['春','秋','冬','夏','夜','年'],
+    '乙': ['朝','暮','曉','夕','歲','寒'],
+    '丙': ['暑','晝','宵','旦','晚','除'],
+    '丁': ['曙','杪','稔','晷','曛','臘']
+  },
+  '情思': {
+    '甲': ['思','夢','愁','心','情','淚'],
+    '乙': ['恨','憶','悲','喜','魂','醉'],
+    '丙': ['憐','怨','驚','孤','寂','慵'],
+    '丁': ['惘','愴','惻','憔','悵','愜']
+  },
+  '器物': {
+    '甲': ['酒','杯','舟','燈','門','窗'],
+    '乙': ['船','燭','琴','笛','鐘','簾','鏡'],
+    '丙': ['劍','扇','樽','觴','舫','笳','席'],
+    '丁': ['棹','檣','砧','磬','罍','楫','簟']
+  },
+  '禽蟲': {
+    '甲': ['鳥','雁','燕','鶯','馬','魚'],
+    '乙': ['鶴','鴉','蟬','蝶','鴻','雞'],
+    '丙': ['鷺','鷗','蛩','猿','鯉','鵲'],
+    '丁': ['鴂','鵜','麋','虬','蜩','螽']
+  },
+  '人事': {
+    '甲': ['人','客','君','歸','別','行'],
+    '乙': ['醉','歌','吟','笑','遊','眠'],
+    '丙': ['逢','送','問','尋','臥','酌'],
+    '丁': ['嘯','酬','遣','謾','擬','賦']
+  }
+};
+
+const EXTRA = {
+  '顏色': ['紅','綠','青','白','碧','朱','紫','黃','翠','丹','素','蒼','玄','緋','黛','皓'],
+  '數字': ['一','二','三','四','五','六','七','八','九','十','百','千','萬','半','雙','孤','獨']
+};
+
+const ALLCATS = [...Object.keys(DATA), '顏色', '數字'];
+
+const SPEC = [
+  '紅','綠','青','白','碧','朱','紫','黃','翠','丹','素','蒼','玄','緋','黛','皓',
+  '一','二','三','四','五','六','七','八','九','十','百','千','萬','半','雙','孤','獨',
+  '風','月','花','春','山','水','酒','人','天','雲','雪','夜','江','柳','松','竹','梅','草','雨','霜'
+];
+
+const LV = ['甲','乙','丙','丁'];
+const app = document.getElementById('app');
+
+const state = {
+  step: 'start',
+  lv: null,
+  type: null,
+  ch: null,
+  mode: null,
+  left: null,
+  right: null,
+  simp: false
+};
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+function conv(s){
+  return String(s).replace(/[\u4e00-\u9fff]/g, ch => S2T[ch] || ch);
+}
+function T(s){ return state.simp ? conv(s) : s; }
+
+function poolOf(name){
+  if (EXTRA[name]) return EXTRA[name];
+  return Object.values(DATA[name]).flat();
+}
+
+function pickSpec(cat){
+  const used = new Set(poolOf(cat));
+  const cand = SPEC.filter(c => !used.has(c));
+  return pick(cand.length ? cand : SPEC);
+}
+
+function rerollS(){
+  const pool = DATA[state.type][state.lv];
+  const cand = pool.length > 1 ? pool.filter(c => c !== state.ch) : pool;
+  state.ch = pick(cand);
+  state.step = 'sres';
+  render();
+}
+
+function rerollSpec(){
+  state.right = pickSpec(state.left);
+  state.step = 'cres';
+  render();
+}
+
+function rerollPair(){
+  let a, b, g = 0;
+  do {
+    const pool = ALLCATS.slice();
+    a = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    b = pick(pool);
+  } while (a === state.left && b === state.right && g++ < 20);
+  state.left = a;
+  state.right = b;
+  state.step = 'cpairres';
+  render();
+}
+
+function render(){
+  const s = state.step;
+  let html = '';
+
+  if (s === 'start'){
+    html = `<div class="screen">
+      <div class="mark">${T('飛花令 · 選令字')}</div>
+      <div class="row">
+        <button class="choice" data-go="slv">${T('單字')}</button>
+        <button class="choice" data-go="cmode">${T('複合')}</button>
+      </div>
+    </div>`;
+  }
+  else if (s === 'slv'){
+    html = `<div class="screen">
+      <button class="back" data-back="start">‹</button>
+      <div class="row">${LV.map(l=>`<button class="lv" data-lv="${l}">${T(l)}</button>`).join('')}</div>
+    </div>`;
+  }
+  else if (s === 'stype'){
+    html = `<div class="screen">
+      <button class="back" data-back="slv">‹</button>
+      <div class="row wrap">${Object.keys(DATA).map(k=>`<button class="tp" data-tp="${k}">${T(k)}</button>`).join('')}</div>
+    </div>`;
+  }
+  else if (s === 'slist'){
+    const pool = DATA[state.type][state.lv];
+    html = `<div class="screen">
+      <button class="back" data-back="stype">‹</button>
+      <div class="pick">
+        <button class="rnd" data-act="rnds">拈</button>
+        <div class="grid">${pool.map(c=>`<button data-ch="${c}">${T(c)}</button>`).join('')}</div>
+      </div>
+    </div>`;
+  }
+  else if (s === 'sres'){
+    html = `<div class="screen">
+      <button class="back" data-back="slist">‹</button>
+      <div class="col">
+        <div class="meta">${T(state.lv + '·' + state.type)}</div>
+        <button class="rnd sm" data-act="rnds">拈</button>
+      </div>
+      <div class="big">${T(state.ch)}</div>
+    </div>`;
+  }
+  else if (s === 'cmode'){
+    html = `<div class="screen">
+      <button class="back" data-back="start">‹</button>
+      <div class="row">
+        <button class="lv" data-mode="pair">${T('類別')}</button>
+        <button class="lv" data-mode="spec">${T('指定字')}</button>
+      </div>
+    </div>`;
+  }
+  else if (s === 'cpair'){
+    html = `<div class="screen">
+      <button class="back" data-back="cmode">‹</button>
+      <div class="cat-list">
+        ${ALLCATS.map(c=>`<button class="cat${c===state.left?' sel':''}" data-cat="${c}">${T(c)}</button>`).join('')}
+      </div>
+    </div>`;
+  }
+  else if (s === 'cpairres'){
+    html = `<div class="screen">
+      <button class="back" data-back="cpair">‹</button>
+      <div class="col">
+        <div class="cat-name">${T('令字 · 類別')}</div>
+        <button class="rnd sm" data-act="rndp">拈</button>
+      </div>
+      <div class="big2">${T(state.left)}    与    ${T(state.right)}</div>
+    </div>`;
+  }
+  else if (s === 'cspec'){
+    html = `<div class="screen">
+      <button class="back" data-back="cmode">‹</button>
+      <div class="cat-list">
+        ${ALLCATS.map(c=>`<button class="cat" data-left="${c}">${T(c)}</button>`).join('')}
+      </div>
+    </div>`;
+  }
+  else if (s === 'cres'){
+    html = `<div class="screen">
+      <button class="back" data-back="cspec">‹</button>
+      <div class="col">
+        <div class="cat-name">${T('令字 · 指定字')}</div>
+        <button class="rnd sm" data-act="rndc">拈</button>
+      </div>
+      <div class="big2">${T(state.left)}    与    ${T(state.right)}</div>
+    </div>`;
+  }
+
+  html = html.replace('<div class="screen">',
+    `<div class="screen"><button class="lang">${state.simp ? '简' : '繁'}</button>`);
+
+  app.innerHTML = html;
+  bind();
+}
+
+function bind(){
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+    state.step = b.dataset.go; render();
+  });
+
+  app.querySelectorAll('.lv').forEach(b => b.onclick = () => {
+    if (b.dataset.lv){
+      state.lv = b.dataset.lv;
+      state.step = 'stype';
+      render();
+    } else if (b.dataset.mode){
+      state.mode = b.dataset.mode;
+      state.left = null; state.right = null;
+      state.step = state.mode === 'pair' ? 'cpair' : 'cspec';
+      render();
+    }
+  });
+
+  app.querySelectorAll('.tp').forEach(b => b.onclick = () => {
+    state.type = b.dataset.tp; state.step = 'slist'; render();
+  });
+  app.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+    state.ch = b.dataset.ch; state.step = 'sres'; render();
+  });
+  app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'rnds') rerollS();
+    else if (a === 'rndp') rerollPair();
+    else if (a === 'rndc') rerollSpec();
+  });
+
+  app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    const c = b.dataset.cat;
+    if (state.left === c){ state.left = null; render(); return; }
+    if (!state.left){ state.left = c; render(); return; }
+    state.right = c;
+    state.step = 'cpairres';
+    render();
+  });
+
+  app.querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
+    state.left = b.dataset.left;
+    rerollSpec();
+  });
+
+  app.querySelectorAll('[data-back]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    // 类别模式返回时清空左右选择
+    if (state.step === 'cpairres' || state.step === 'cpair'){
+      state.left = null;
+      state.right = null;
+    }
+    // 指定字模式返回时只清空右边
+    else if (state.step === 'cres'){
+      state.right = null;
+    }
+    state.step = b.dataset.back;
+    render();
+  });
+
+  const lang = app.querySelector('.lang');
+  if (lang) lang.onclick = e => {
+    e.stopPropagation(); state.simp = !state.simp; render();
+  };
+}
+
+window.addEventListener('load', () => {
+  if (document.fonts && document.fonts.load) {
+    const set = new Set();
+    Object.values(DATA).forEach(cat => Object.values(cat).forEach(a => a.forEach(c => set.add(c))));
+    Object.values(EXTRA).forEach(a => a.forEach(c => set.add(c)));
+    ALLCATS.forEach(c => c.split('').forEach(ch => set.add(ch)));
+    SPEC.forEach(c => set.add(c));
+    set.add('+');
+    [...set].forEach(c => { if (S2T[c]) set.add(S2T[c]); });
+    document.fonts.load('16px "ChillHuoKai"', [...set].join('')).catch(()=>{});
+  }
+});
+
+render();
+</script>
+</body>
+</html>
